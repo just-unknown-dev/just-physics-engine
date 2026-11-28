@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:just_dart/just_dart.dart';
 
 import 'shape_3d.dart';
@@ -411,4 +413,147 @@ final class Ragdoll3DSettings {
 
   /// Kept on every part's body.
   final int userData;
+}
+
+/// One wheel of a vehicle ([Vehicle3DSettings.wheels]). Its place is in the
+/// vehicle body's own space.
+final class VehicleWheel3DSettings {
+  /// A wheel whose suspension is attached at [position].
+  VehicleWheel3DSettings({
+    Vector3? position,
+    this.radius = 0.3,
+    this.width = 0.2,
+    this.suspensionMinLength = 0.05,
+    this.suspensionMaxLength = 0.3,
+    this.suspensionPreload = 0,
+    this.suspensionFrequency = 1.5,
+    this.suspensionDamping = 0.5,
+    this.maxSteerAngle = 0,
+    this.driven = false,
+    this.maxBrakeTorque = 1500,
+    this.maxHandBrakeTorque = 0,
+    this.longitudinalGrip = 1,
+    this.lateralGrip = 1,
+    this.inertia = 0,
+    this.angularDamping = 0.2,
+  }) : position = position ?? Vector3.zero();
+
+  /// Where its suspension is attached, in the body's space.
+  final Vector3 position;
+
+  /// Its radius and width, metres.
+  final double radius, width;
+
+  /// How far the suspension reaches below [position], pushed all the way up
+  /// and hanging all the way down (metres, along the vehicle's down).
+  final double suspensionMinLength, suspensionMaxLength;
+
+  /// Extra length on the spring's rest length, pressing the wheel down.
+  final double suspensionPreload;
+
+  /// The spring's frequency (Hz; 1.5 is a soft car, 3 a stiff racer) and
+  /// damping ratio.
+  final double suspensionFrequency, suspensionDamping;
+
+  /// How far it steers each way, radians; 0 for a wheel that does not.
+  final double maxSteerAngle;
+
+  /// Whether the engine drives it.
+  final bool driven;
+
+  /// The most torque its brake and its hand brake put on it, N m.
+  final double maxBrakeTorque, maxHandBrakeTorque;
+
+  /// Scales the tyre's grip along its rolling direction (traction and
+  /// braking) and across it (cornering); 1 is Jolt's own tyre.
+  final double longitudinalGrip, lateralGrip;
+
+  /// Its moment of inertia, kg m² (0 picks 0.9), and how fast its spin dies
+  /// away by itself.
+  final double inertia, angularDamping;
+}
+
+/// How a wheeled vehicle is made on a dynamic body
+/// ([Physics3DWorld.createVehicle]): its wheels, its engine and gearbox.
+final class Vehicle3DSettings {
+  /// A vehicle on [wheels], listed in left-right pairs (0 left and 1 right,
+  /// 2 left and 3 right, ...): a differential joins each pair with a driven
+  /// wheel, and an anti-roll bar each pair.
+  Vehicle3DSettings({
+    required this.wheels,
+    Vector3? up,
+    Vector3? forward,
+    this.maxPitchRollAngle = math.pi,
+    this.maxSlopeAngle = 0.9599310885968813,
+    Vector3? centerOfMassOffset,
+    this.engineMaxTorque = 500,
+    this.engineMinRpm = 1000,
+    this.engineMaxRpm = 6000,
+    this.engineInertia = 0.5,
+    this.engineAngularDamping = 0.2,
+    this.gearRatios = const [2.66, 1.78, 1.3, 1.0, 0.74],
+    this.reverseGearRatio = -2.9,
+    this.shiftUpRpm = 4000,
+    this.shiftDownRpm = 2000,
+    this.switchTime = 0.5,
+    this.clutchStrength = 10,
+    this.differentialRatio = 3.42,
+    this.limitedSlipRatio = 1.4,
+    this.antiRollStiffness = 1000,
+  }) : up = up ?? Vector3(0, -1, 0),
+       forward = forward ?? Vector3(0, 0, -1),
+       centerOfMassOffset = centerOfMassOffset ?? Vector3.zero();
+
+  /// The most wheels a vehicle has.
+  static const int maxWheels = 8;
+
+  /// The most forward gears its gearbox has.
+  static const int maxGears = 8;
+
+  /// Its wheels, in left-right pairs; 1 to [maxWheels].
+  final List<VehicleWheel3DSettings> wheels;
+
+  /// Its up and forward in its body's space: -Y and -Z by default (the
+  /// engine's up, and the way a glTF model faces once loaded). Its right
+  /// is forward × up.
+  final Vector3 up, forward;
+
+  /// How far it may pitch or roll from the world's up before it is held,
+  /// radians; π leaves it free.
+  final double maxPitchRollAngle;
+
+  /// The steepest ground its wheels stand on, radians from the world's up
+  /// (55 degrees by default): steeper is a wall, and a wheel brushing a
+  /// wall never climbs it.
+  final double maxSlopeAngle;
+
+  /// Moves its body's centre of mass by this much (body space) while it is
+  /// a vehicle — lower (+Y) keeps it on its wheels; its mass stays.
+  final Vector3 centerOfMassOffset;
+
+  /// The engine: the most torque it makes (N m), idle and redline (rpm),
+  /// its inertia (kg m²) and how fast its spin dies away.
+  final double engineMaxTorque,
+      engineMinRpm,
+      engineMaxRpm,
+      engineInertia,
+      engineAngularDamping;
+
+  /// The gearbox's forward ratios, first gear first (1 to [maxGears]); it
+  /// shifts by itself.
+  final List<double> gearRatios;
+
+  /// The reverse gear's ratio, below 0.
+  final double reverseGearRatio;
+
+  /// The rpm it shifts up and down at, how long a shift takes (s) and the
+  /// clutch's strength.
+  final double shiftUpRpm, shiftDownRpm, switchTime, clutchStrength;
+
+  /// The differentials' ratio, and how far one wheel of a pair may outspin
+  /// the other (max / min speed) before torque goes to the slower.
+  final double differentialRatio, limitedSlipRatio;
+
+  /// Each anti-roll bar's stiffness, N/m; 0 for none.
+  final double antiRollStiffness;
 }

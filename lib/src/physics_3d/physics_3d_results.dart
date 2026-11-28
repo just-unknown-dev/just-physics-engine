@@ -421,3 +421,95 @@ final class Character3DContacts {
     );
   }
 }
+
+/// One wheel of a vehicle after a step ([Vehicle3DState.wheels]).
+final class VehicleWheel3DState {
+  /// A wheel touching nothing.
+  VehicleWheel3DState();
+
+  /// Whether it touches something.
+  bool hasContact = false;
+
+  /// What it touches (a body handle), or 0.
+  int contactBody = 0;
+
+  /// Where it touches, in the world.
+  final Vector3 contactPoint = Vector3.zero();
+
+  /// The ground's normal there, pointing out of the ground.
+  final Vector3 contactNormal = Vector3.zero();
+
+  /// How long its suspension is, metres.
+  double suspensionLength = 0;
+
+  /// Its spin, rad/s (above 0 rolling forward).
+  double angularVelocity = 0;
+
+  /// How far it has turned about its axle, radians.
+  double rotationAngle = 0;
+
+  /// How far it is steered, radians (above 0 to the vehicle's left).
+  double steerAngle = 0;
+
+  /// How much it slips along its rolling direction (the tyre's speed and
+  /// the ground's apart, relative to the ground's): above 0 spinning, below
+  /// 0 locked.
+  double longitudinalSlip = 0;
+
+  /// How much it slides sideways, radians.
+  double lateralSlip = 0;
+
+  /// Where it is and how it is turned, for drawing it: a wheel model made
+  /// in the vehicle body's own axes lands on the wheel, steered and rolled.
+  final Vector3 position = Vector3.zero();
+
+  /// See [position].
+  final Quaternion rotation = Quaternion.identity();
+}
+
+/// What a vehicle is doing after a step ([Physics3DWorld.readVehicle]).
+/// Read into again and again: no object per step.
+final class Vehicle3DState {
+  /// A vehicle standing still, with no wheels yet.
+  Vehicle3DState();
+
+  /// Its speed along its own forward, m/s (below 0 reversing).
+  double forwardSpeed = 0;
+
+  /// The engine's rpm.
+  double rpm = 0;
+
+  /// The gear: 0 neutral, below 0 reverse.
+  int gear = 0;
+
+  /// The clutch's grip, 0-1.
+  double clutch = 0;
+
+  /// How many wheels touch the ground.
+  int wheelsOnGround = 0;
+
+  /// Whether its body is awake.
+  bool isAwake = false;
+
+  /// Its wheels, as many as it has.
+  final List<VehicleWheel3DState> wheels = [];
+
+  /// Makes [wheels] [count] long, keeping the wheels it has.
+  void resize(int count) {
+    while (wheels.length < count) {
+      wheels.add(VehicleWheel3DState());
+    }
+    if (wheels.length > count) wheels.length = count;
+  }
+
+  /// Back to a vehicle standing still with no wheels: a dead one's state.
+  void clear() {
+    forwardSpeed = 0;
+    rpm = 0;
+    gear = 0;
+    clutch = 0;
+    wheelsOnGround = 0;
+    isAwake = false;
+    wheels.clear();
+  }
+}

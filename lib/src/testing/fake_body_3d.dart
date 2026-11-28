@@ -176,3 +176,25 @@ final class FakeCharacter3D {
 
   double get _halfHeight => settings.halfHeight + settings.radius;
 }
+
+/// A vehicle in a [FakePhysics3DWorld]. It has no wheels on the ground: a
+/// forward input pushes its body along its forward, and its wheels read as
+/// hanging at full suspension under it.
+final class FakeVehicle3D {
+  FakeVehicle3D._(this.handle, this.body, this.settings);
+
+  /// Its handle.
+  final int handle;
+
+  /// Its body.
+  final int body;
+
+  /// What it was made with.
+  final Vehicle3DSettings settings;
+
+  /// The input it was last given.
+  double forward = 0, right = 0, brake = 0, handBrake = 0;
+
+  /// How often it was reset.
+  int resets = 0;
+}

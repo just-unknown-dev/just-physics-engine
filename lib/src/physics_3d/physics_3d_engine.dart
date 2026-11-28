@@ -42,7 +42,8 @@ final class Physics3DUnsupportedError extends UnsupportedError {
     : super('3D physics is not available: $reason');
 }
 
-/// One simulation: bodies, joints and characters that see each other.
+/// One simulation: bodies, joints, ragdolls, vehicles and characters that
+/// see each other.
 ///
 /// Bodies, joints and characters are plain `int` handles. Every method
 /// accepts dead ones, and ones from another world, and does nothing with
@@ -211,6 +212,47 @@ abstract interface class Physics3DWorld {
 
   /// Pushes part [part] of [ragdoll] by [impulse] (N s).
   void addRagdollImpulse(int ragdoll, int part, Vector3 impulse);
+
+  // ── Vehicles ──────────────────────────────────────────────────────────
+
+  /// Makes dynamic [body] a wheeled vehicle as [settings] say: wheels on
+  /// suspension that feel the ground (sensors aside) on what its layer
+  /// collides with, driven by an engine through a gearbox and differentials.
+  /// 0 when it cannot be made: not a dynamic body [createBody] made, a
+  /// vehicle already, no wheels or more than [Vehicle3DSettings.maxWheels],
+  /// no gears or more than [Vehicle3DSettings.maxGears]. It goes with its
+  /// body ([destroyBody]) and its world. Its body takes forces, impulses
+  /// and poses as any body.
+  int createVehicle(int body, Vehicle3DSettings settings);
+
+  /// Removes [vehicle], leaving its body a plain body again (its own
+  /// centre of mass back).
+  void destroyVehicle(int vehicle);
+
+  /// Whether [vehicle] is a live vehicle of this world.
+  bool isVehicle(int vehicle);
+
+  /// [vehicle]'s body, or 0.
+  int vehicleBody(int vehicle);
+
+  /// The driver's input until it is set again: [forward] -1 to 1 (below 0
+  /// drives backwards; the gearbox picks reverse), [right] -1 to 1
+  /// (steering), [brake] and [handBrake] 0 to 1. Any input wakes it.
+  void setVehicleInput(
+    int vehicle, {
+    double forward = 0,
+    double right = 0,
+    double brake = 0,
+    double handBrake = 0,
+  });
+
+  /// What [vehicle] is doing after the last step, wheels and where to draw
+  /// them included, into [out]; a dead vehicle reads as [Vehicle3DState.clear].
+  void readVehicle(int vehicle, Vehicle3DState out);
+
+  /// Stops [vehicle]'s engine and wheels spinning and clears its input: for
+  /// a vehicle put back on the road ([setBodyPose]).
+  void resetVehicle(int vehicle);
 
   // ── Characters ────────────────────────────────────────────────────────
 

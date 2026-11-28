@@ -1,3 +1,15 @@
+## 2.2.0
+
+### Added
+
+- **Wheeled vehicles** on `Physics3DWorld`: `createVehicle(body, settings)` makes a dynamic body a car, truck or kart from `Vehicle3DSettings` — its up and forward in the body's space (-Y and -Z by default: the engine's up, and the way a glTF model faces once loaded), up to 8 `VehicleWheel3DSettings` in left-right pairs (attachment point, radius, width, suspension lengths, preload, spring frequency and damping, steering, driven or not, brake and hand-brake torque, longitudinal and lateral grip, inertia, damping), an engine (torque, idle, redline), a gearbox that shifts by itself (forward ratios, reverse, shift points, switch time, clutch), differentials and anti-roll bars for each pair, a pitch/roll limit and a centre-of-mass offset (its mass kept). Its wheels feel the ground on what its body's layer collides with, sensors aside, and only ground within `maxSlopeAngle` (55°) of the world's up: a wheel brushing a wall never climbs it.
+- `setVehicleInput(forward:, right:, brake:, handBrake:)`, `readVehicle` into a reused `Vehicle3DState` (forward speed, rpm, gear, clutch, wheels on the ground, awake, and each wheel's `VehicleWheel3DState`: contact, ground body, point, normal, suspension length, spin, roll, steering, longitudinal and lateral slip, and where to draw it), `resetVehicle`, `destroyVehicle` (a plain body again), `isVehicle` and `vehicleBody`. A vehicle goes with its body (`destroyBody`) and its world.
+- On Jolt they are Jolt's own wheeled vehicles (just_jolt 0.4.0). The fake engine's (`FakePhysics3DWorld.vehicles`, `FakeVehicle3D`) record their input, and a forward input pushes the body along its forward as its engine would; their wheels hang at full suspension, touching nothing, and their bodies slide without friction, as on wheels.
+
+### Changed
+
+- Requires just_jolt ^0.4.0.
+
 ## 2.1.0
 
 ### Added

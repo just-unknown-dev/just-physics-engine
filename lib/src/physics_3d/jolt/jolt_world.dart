@@ -16,8 +16,8 @@ import 'jolt_shapes.dart';
 /// A Jolt Physics world: [Physics3DWorld] on just_jolt's native layer.
 ///
 /// Made by `JoltPhysicsEngine.createWorld`. Handles are the native layer's
-/// int64 handles. A world acts only on the bodies, joints and characters it
-/// made itself, so one from another world, a dead one, or a character's
+/// int64 handles. A world acts only on the bodies, joints, ragdolls,
+/// vehicles and characters it made itself, so one from another world, a dead one, or a character's
 /// stand-in body passed to [destroyBody] or [createJoint] is passed over.
 /// Shapes are shared and reference-counted ([JoltShapes]).
 ///
@@ -141,6 +141,9 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
     const (JJ_CharacterContact) => sizeOf<JJ_CharacterContact>(),
     const (JJ_Event) => sizeOf<JJ_Event>(),
     const (JJ_Hit) => sizeOf<JJ_Hit>(),
+    const (JJ_VehicleSettings) => sizeOf<JJ_VehicleSettings>(),
+    const (JJ_VehicleState) => sizeOf<JJ_VehicleState>(),
+    const (JJ_WheelState) => sizeOf<JJ_WheelState>(),
     const (Uint32) => sizeOf<Uint32>(),
     _ => throw ArgumentError('No size for $T'),
   };
@@ -192,6 +195,8 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
     _bodyTypes.clear();
     _ragdollShapes.clear();
     _ragdollBodies.clear();
+    _vehicleBodies.clear();
+    _bodyVehicles.clear();
     _jointBodies.clear();
     _bodyJoints.clear();
     _characters.clear();
@@ -410,6 +415,182 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
     jj_ragdoll_add_impulse(ragdoll, part, _f);
   }
 
+  // ── Vehicles ──────────────────────────────────────────────────────────
+
+  // Each vehicle's body, and each such body's vehicle.
+  final Map<int, int> _vehicleBodies = {};
+  final Map<int, int> _bodyVehicles = {};
+
+  late final Pointer<JJ_VehicleSettings> _vehicleSettings =
+      _alloc<JJ_VehicleSettings>();
+  late final Pointer<JJ_VehicleState> _vehicleState = _alloc<JJ_VehicleState>();
+  late final Pointer<JJ_WheelState> _wheelStates = _alloc<JJ_WheelState>(
+    Vehicle3DSettings.maxWheels,
+  );
+  late final Pointer<Float> _wheelTransforms = _alloc<Float>(
+    Vehicle3DSettings.maxWheels * JJ_WHEEL_TRANSFORM_FLOATS,
+  );
+
+  @override
+  int createVehicle(int body, Vehicle3DSettings settings) {
+    if (!_dynamic(body) || _bodyVehicles.containsKey(body)) return 0;
+    final wheels = settings.wheels;
+    final gears = settings.gearRatios;
+    if (wheels.isEmpty || wheels.length > Vehicle3DSettings.maxWheels) return 0;
+    if (gears.isEmpty || gears.length > Vehicle3DSettings.maxGears) return 0;
+    final s = _vehicleSettings.ref;
+    s.up[0] = settings.up.x;
+    s.up[1] = settings.up.y;
+    s.up[2] = settings.up.z;
+    s.forward[0] = settings.forward.x;
+    s.forward[1] = settings.forward.y;
+    s.forward[2] = settings.forward.z;
+    s.centerOfMassOffset[0] = settings.centerOfMassOffset.x;
+    s.centerOfMassOffset[1] = settings.centerOfMassOffset.y;
+    s.centerOfMassOffset[2] = settings.centerOfMassOffset.z;
+    s
+      ..maxPitchRollAngle = settings.maxPitchRollAngle
+      ..maxSlopeAngle = settings.maxSlopeAngle
+      ..engineMaxTorque = settings.engineMaxTorque
+      ..engineMinRpm = settings.engineMinRpm
+      ..engineMaxRpm = settings.engineMaxRpm
+      ..engineInertia = settings.engineInertia
+      ..engineAngularDamping = settings.engineAngularDamping
+      ..gearCount = gears.length
+      ..reverseGearRatio = settings.reverseGearRatio
+      ..shiftUpRpm = settings.shiftUpRpm
+      ..shiftDownRpm = settings.shiftDownRpm
+      ..switchTime = settings.switchTime
+      ..clutchStrength = settings.clutchStrength
+      ..differentialRatio = settings.differentialRatio
+      ..limitedSlipRatio = settings.limitedSlipRatio
+      ..antiRollStiffness = settings.antiRollStiffness
+      ..wheelCount = wheels.length;
+    for (var g = 0; g < Vehicle3DSettings.maxGears; g++) {
+      s.gearRatios[g] = g < gears.length ? gears[g] : 0;
+    }
+    for (var i = 0; i < wheels.length; i++) {
+      final w = wheels[i];
+      final n = s.wheels[i];
+      n.position[0] = w.position.x;
+      n.position[1] = w.position.y;
+      n.position[2] = w.position.z;
+      n
+        ..suspensionMinLength = w.suspensionMinLength
+        ..suspensionMaxLength = w.suspensionMaxLength
+        ..suspensionPreload = w.suspensionPreload
+        ..suspensionFrequency = w.suspensionFrequency
+        ..suspensionDamping = w.suspensionDamping
+        ..radius = w.radius
+        ..width = w.width
+        ..maxSteerAngle = w.maxSteerAngle
+        ..driven = w.driven
+        ..maxBrakeTorque = w.maxBrakeTorque
+        ..maxHandBrakeTorque = w.maxHandBrakeTorque
+        ..longitudinalGrip = w.longitudinalGrip
+        ..lateralGrip = w.lateralGrip
+        ..inertia = w.inertia
+        ..angularDamping = w.angularDamping;
+    }
+    final vehicle = jj_vehicle_create(body, _vehicleSettings);
+    if (vehicle == 0) return 0;
+    _vehicleBodies[vehicle] = body;
+    _bodyVehicles[body] = vehicle;
+    return vehicle;
+  }
+
+  void _forgetVehicle(int vehicle) {
+    final body = _vehicleBodies.remove(vehicle);
+    if (body != null) _bodyVehicles.remove(body);
+  }
+
+  @override
+  void destroyVehicle(int vehicle) {
+    if (_gone || !_vehicleBodies.containsKey(vehicle)) return;
+    jj_vehicle_destroy(vehicle);
+    _forgetVehicle(vehicle);
+  }
+
+  @override
+  bool isVehicle(int vehicle) =>
+      !_gone && _vehicleBodies.containsKey(vehicle) && jj_vehicle_valid(vehicle);
+
+  @override
+  int vehicleBody(int vehicle) =>
+      isVehicle(vehicle) ? _vehicleBodies[vehicle]! : 0;
+
+  @override
+  void setVehicleInput(
+    int vehicle, {
+    double forward = 0,
+    double right = 0,
+    double brake = 0,
+    double handBrake = 0,
+  }) {
+    if (_gone || !_vehicleBodies.containsKey(vehicle)) return;
+    jj_vehicle_set_input(vehicle, forward, right, brake, handBrake);
+  }
+
+  @override
+  void readVehicle(int vehicle, Vehicle3DState out) {
+    if (_gone || !_vehicleBodies.containsKey(vehicle)) {
+      out.clear();
+      return;
+    }
+    final count = jj_vehicle_state(
+      vehicle,
+      _vehicleState,
+      _wheelStates,
+      Vehicle3DSettings.maxWheels,
+    );
+    if (count == 0) {
+      out.clear();
+      return;
+    }
+    final s = _vehicleState.ref;
+    out
+      ..forwardSpeed = s.forwardSpeed
+      ..rpm = s.rpm
+      ..gear = s.gear
+      ..clutch = s.clutch
+      ..wheelsOnGround = s.wheelsOnGround
+      ..isAwake = s.awake
+      ..resize(count);
+    jj_vehicle_wheel_transforms(vehicle, _wheelTransforms, count);
+    final t = _wheelTransforms;
+    for (var i = 0; i < count; i++) {
+      final n = _wheelStates[i];
+      final w = out.wheels[i]
+        ..hasContact = n.hasContact
+        ..contactBody = n.contactBody
+        ..suspensionLength = n.suspensionLength
+        ..angularVelocity = n.angularVelocity
+        ..rotationAngle = n.rotationAngle
+        ..steerAngle = n.steerAngle
+        ..longitudinalSlip = n.longitudinalSlip
+        ..lateralSlip = n.lateralSlip;
+      w.contactPoint.setValues(
+        n.contactPoint[0],
+        n.contactPoint[1],
+        n.contactPoint[2],
+      );
+      w.contactNormal.setValues(
+        n.contactNormal[0],
+        n.contactNormal[1],
+        n.contactNormal[2],
+      );
+      final o = i * JJ_WHEEL_TRANSFORM_FLOATS;
+      w.position.setValues(t[o], t[o + 1], t[o + 2]);
+      w.rotation.setValues(t[o + 3], t[o + 4], t[o + 5], t[o + 6]);
+    }
+  }
+
+  @override
+  void resetVehicle(int vehicle) {
+    if (_gone || !_vehicleBodies.containsKey(vehicle)) return;
+    jj_vehicle_reset(vehicle);
+  }
+
   // ── Bodies ────────────────────────────────────────────────────────────
 
   @override
@@ -467,7 +648,9 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
     _bodyTypes.remove(body);
     jj_body_destroy(body);
     shapes.release(shape);
-    // The native layer destroyed the joints holding it.
+    // The native layer destroyed its vehicle and the joints holding it.
+    final vehicle = _bodyVehicles[body];
+    if (vehicle != null) _forgetVehicle(vehicle);
     for (final joint in _bodyJoints.remove(body)?.toList() ?? const <int>[]) {
       _forgetJoint(joint);
     }

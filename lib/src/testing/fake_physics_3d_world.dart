@@ -1,7 +1,7 @@
 part of 'fake_physics_3d_engine.dart';
 
-/// The world of a [FakePhysics3DEngine]. Its bodies, joints and
-/// characters are open for tests to look at.
+/// The world of a [FakePhysics3DEngine]. Its bodies, joints, ragdolls,
+/// vehicles and characters are open for tests to look at.
 final class FakePhysics3DWorld implements Physics3DWorld {
   /// A world made as [settings] says. Its handles carry [tag] (its engine
   /// gives each world its own); worlds made on their own share tag 0.
@@ -65,6 +65,7 @@ final class FakePhysics3DWorld implements Physics3DWorld {
     joints.clear();
     characters.clear();
     ragdolls.clear();
+    vehicles.clear();
     _events.clear();
     _fellAsleep.clear();
     _touching.clear();
@@ -322,9 +323,148 @@ final class FakePhysics3DWorld implements Physics3DWorld {
     if (body != 0) addImpulse(body, impulse);
   }
 
+  // ── Vehicles ──────────────────────────────────────────────────────────
+
+  /// Its vehicles, by handle. A forward input pushes a vehicle's body along
+  /// its forward (as an engine of [Vehicle3DSettings.engineMaxTorque] on
+  /// wheels of the first wheel's radius would); its wheels never touch.
+  final Map<int, FakeVehicle3D> vehicles = {};
+
+  @override
+  int createVehicle(int body, Vehicle3DSettings settings) {
+    final b = bodies[body];
+    if (_disposed ||
+        b == null ||
+        b.type != Body3DType.dynamic ||
+        b.character != 0 ||
+        ragdolls.values.any((parts) => parts.contains(body)) ||
+        vehicles.values.any((v) => v.body == body)) {
+      return 0;
+    }
+    final wheels = settings.wheels.length;
+    final gears = settings.gearRatios.length;
+    if (wheels == 0 || wheels > Vehicle3DSettings.maxWheels) return 0;
+    if (gears == 0 || gears > Vehicle3DSettings.maxGears) return 0;
+    final vehicle = FakeVehicle3D._(_nextHandle(), body, settings);
+    vehicles[vehicle.handle] = vehicle;
+    return vehicle.handle;
+  }
+
+  @override
+  void destroyVehicle(int vehicle) => vehicles.remove(vehicle);
+
+  @override
+  bool isVehicle(int vehicle) => vehicles.containsKey(vehicle);
+
+  @override
+  int vehicleBody(int vehicle) => vehicles[vehicle]?.body ?? 0;
+
+  @override
+  void setVehicleInput(
+    int vehicle, {
+    double forward = 0,
+    double right = 0,
+    double brake = 0,
+    double handBrake = 0,
+  }) {
+    final v = vehicles[vehicle];
+    if (v == null) return;
+    v
+      ..forward = forward.clamp(-1.0, 1.0)
+      ..right = right.clamp(-1.0, 1.0)
+      ..brake = brake.clamp(0.0, 1.0)
+      ..handBrake = handBrake.clamp(0.0, 1.0);
+    if (forward != 0 || right != 0 || brake != 0 || handBrake != 0) {
+      final b = bodies[v.body];
+      if (b != null) _wake(b);
+    }
+  }
+
+  /// [v]'s forward in the world, into [out].
+  void _vehicleForward(FakeVehicle3D v, FakeBody3D b, Vector3 out) {
+    out.setFrom(v.settings.forward);
+    b.rotation.rotate(out);
+    if (out.lengthSquared > 1e-12) out.normalize();
+  }
+
+  @override
+  void readVehicle(int vehicle, Vehicle3DState out) {
+    final v = vehicles[vehicle];
+    final b = v == null ? null : bodies[v.body];
+    if (v == null || b == null) {
+      out.clear();
+      return;
+    }
+    final forward = Vector3.zero();
+    _vehicleForward(v, b, forward);
+    out
+      ..forwardSpeed = forward.dot(b.linearVelocity)
+      ..rpm = v.settings.engineMinRpm
+      ..gear = v.forward > 0
+          ? 1
+          : v.forward < 0
+          ? -1
+          : 0
+      ..clutch = v.forward == 0 ? 0 : 1
+      ..wheelsOnGround = 0
+      ..isAwake = b.awake
+      ..resize(v.settings.wheels.length);
+    final down = Vector3.copy(v.settings.up)..negate();
+    if (down.lengthSquared > 1e-12) down.normalize();
+    for (var i = 0; i < v.settings.wheels.length; i++) {
+      final s = v.settings.wheels[i];
+      final w = out.wheels[i]
+        ..hasContact = false
+        ..contactBody = 0
+        ..suspensionLength = s.suspensionMaxLength
+        ..angularVelocity = 0
+        ..rotationAngle = 0
+        ..steerAngle = -v.right * s.maxSteerAngle
+        ..longitudinalSlip = 0
+        ..lateralSlip = 0;
+      w.contactPoint.setZero();
+      w.contactNormal.setZero();
+      w.position
+        ..setFrom(s.position)
+        ..addScaled(down, s.suspensionMaxLength);
+      b.rotation.rotate(w.position);
+      w.position.add(b.position);
+      w.rotation.setFrom(b.rotation);
+    }
+  }
+
+  @override
+  void resetVehicle(int vehicle) {
+    final v = vehicles[vehicle];
+    if (v == null) return;
+    v
+      ..forward = 0
+      ..right = 0
+      ..brake = 0
+      ..handBrake = 0
+      ..resets += 1;
+  }
+
+  /// Pushes each driven vehicle's body along its forward for a step of [dt].
+  void _driveVehicles(double dt) {
+    if (vehicles.isEmpty) return;
+    final forward = Vector3.zero();
+    for (final v in vehicles.values) {
+      final b = bodies[v.body];
+      if (b == null || v.forward == 0) continue;
+      final radius = v.settings.wheels.first.radius;
+      final ratio = v.settings.gearRatios.first * v.settings.differentialRatio;
+      final push = v.forward * v.settings.engineMaxTorque * ratio /
+          (radius > 0 ? radius : 0.3);
+      _vehicleForward(v, b, forward);
+      b.force.addScaled(forward, push);
+    }
+  }
+
   void _destroyBody(int body) {
     if (bodies.remove(body) == null) return;
     joints.removeWhere((_, j) => j.bodyA == body || j.bodyB == body);
+    vehicles.removeWhere((_, v) => v.body == body);
   }
 
   @override
@@ -785,6 +925,7 @@ final class FakePhysics3DWorld implements Physics3DWorld {
     if (_disposed || dt <= 0) return;
     steps++;
     lastStep = dt;
+    _driveVehicles(dt);
     final all = bodies.values.toList(growable: false);
     for (final b in all) {
       if (!b.awake) continue;
@@ -884,8 +1025,9 @@ final class FakePhysics3DWorld implements Physics3DWorld {
         final up = dy2 < dy1; // Push towards −Y.
         b.position.y += up ? -dy2 : dy1;
         if ((up && v.y > 0) || (!up && v.y < 0)) v.y = -v.y * bounce;
-        if (up) {
-          // Resting on it: friction slows the slide.
+        if (up && !vehicles.values.any((r) => r.body == b.handle)) {
+          // Resting on it: friction slows the slide (a vehicle rolls on its
+          // wheels).
           final keep = math.max(0.0, 1 - b.friction * o.friction * 0.5);
           v.x *= keep;
           v.z *= keep;
