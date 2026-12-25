@@ -35,7 +35,8 @@ dependencies:
   just_dart: ^0.3.0
   # Jolt Physics for the 3-D engine. Its native library is compiled only
   # when the app asks (hooks: user_defines: just_jolt: build: true), so a
-  # 2-D game neither builds nor ships it.
+  # 2-D game neither builds nor ships it. On the web it is a file of
+  # just_jolt's, downloaded only by a game that starts 3-D physics.
   just_jolt: ^0.4.0
   meta: ^1.17.0
 

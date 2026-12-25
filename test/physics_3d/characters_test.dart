@@ -97,6 +97,8 @@ int _ramp(Physics3DWorld w, double angle, double startX) {
 }
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   for (final (name, make) in <(String, Physics3DEngine Function())>[
     ('jolt', PhysicsEngineFactory.create3D),
     ('fake', FakePhysics3DEngine.new),

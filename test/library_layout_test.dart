@@ -28,12 +28,8 @@ const _public = [
   'testing.dart',
 ];
 
-/// The public libraries the web compiles (jolt.dart is native only).
-const _webLibraries = [
-  'just_physics_engine.dart',
-  'physics_3d.dart',
-  'testing.dart',
-];
+/// The public libraries the web compiles: all of them.
+const _webLibraries = _public;
 
 /// The one file directly in lib/src: above both dimensions.
 const _factory = 'src/physics_engine_factory.dart';
@@ -55,17 +51,11 @@ const _stubs = {
       'src/physics_2d/box2d/box2d_joint_stub.dart',
   'src/physics_2d/box2d/create_physics_2d_engine.dart':
       'src/physics_2d/box2d/create_physics_2d_engine_stub.dart',
-  'src/physics_3d/jolt/jolt_physics_engine.dart':
-      'src/physics_3d/jolt/jolt_physics_engine_stub.dart',
 };
 
-/// What the web must never reach.
-const _ffi = [
-  'dart:ffi',
-  'package:ffi/',
-  'package:just_box_2d/ffi.dart',
-  'package:just_jolt/ffi.dart',
-];
+/// What the web must never reach. (package:just_jolt/ffi.dart it may: its
+/// pointers are not dart:ffi's there.)
+const _ffi = ['dart:ffi', 'package:ffi/', 'package:just_box_2d/ffi.dart'];
 
 final _directive = RegExp(
   r'^[ \t]*(import|export|part[ \t]+of|part)\b([^;]*);',

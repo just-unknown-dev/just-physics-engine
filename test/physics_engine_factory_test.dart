@@ -7,6 +7,8 @@ import 'package:just_physics_engine/physics_3d.dart';
 import 'package:just_physics_engine/testing.dart';
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   test('create3D gives Jolt here', () {
     expect(PhysicsEngineFactory.supports3D, isTrue);
     expect(PhysicsEngineFactory.unavailable3DReason, isNull);

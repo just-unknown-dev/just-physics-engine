@@ -19,8 +19,8 @@ abstract interface class Physics3DEngine {
   /// A short name for logs: `jolt`, `fake`.
   String get name;
 
-  /// Why this engine cannot run here (the web, a native library not in the
-  /// build), or null when it can.
+  /// Why this engine cannot run here (a native library not in the build, or,
+  /// on the web, not loaded yet), or null when it can.
   String? get unavailableReason;
 
   /// Makes a world. Throws a [Physics3DUnsupportedError] saying why when
@@ -33,9 +33,10 @@ abstract interface class Physics3DEngine {
   void destroyAll();
 }
 
-/// 3-D physics cannot run here: the web (no `dart:ffi`), a 32-bit Android
-/// ABI, or an app that did not ask for Jolt to be built. [message] says
-/// which, and what to change when something can be.
+/// 3-D physics cannot run here: a 32-bit Android ABI, an app that did not ask
+/// for Jolt to be built, a browser without WebAssembly SIMD, or the web before
+/// Jolt is loaded. [message] says which, and what to change when something can
+/// be.
 final class Physics3DUnsupportedError extends UnsupportedError {
   /// An error saying [reason].
   Physics3DUnsupportedError(String reason)

@@ -1,3 +1,16 @@
+## Unreleased
+
+### Added
+
+- **3D on the web**, in JavaScript and WebAssembly builds: `JoltPhysicsEngine` runs there with everything it does natively — bodies, joints, characters, ragdolls, vehicles, events and queries. All but the native-only tests pass in Chrome on Windows; other browsers are untested. It takes one thread, and WebAssembly SIMD.
+- `PhysicsEngineFactory.load3D()` and `JoltPhysicsEngine.load()`: get Jolt ready before `create3D`. The web needs it, because Jolt is downloaded there (406 KB gzipped); on native platforms it answers at once, so a game can always call it. Both give null, or why 3D cannot run.
+
+### Changed
+
+- On the web, `PhysicsEngineFactory.supports3D` is true in a browser that can run Jolt, and `create3D` before `load3D` throws a `Physics3DUnsupportedError` that says to load it.
+- `package:just_physics_engine/jolt.dart` compiles for the web.
+- Requires the next just_jolt.
+
 ## 2.2.0
 
 ### Added

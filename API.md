@@ -7,7 +7,7 @@ This document summarizes the main public API exported by `package:just_physics_e
 ## `PhysicsEngineFactory`
 
 - `static Physics2DEngine create2D()` — the platform's 2-D engine: `Box2DPhysicsEngine` on native platforms (falling back to the pure-Dart engine where just_box_2d's library is not built), the pure-Dart `Physics2DEngine` on the web
-- `static Physics3DEngine create3D({int workerThreads = -1})`, `unavailable3DReason`, `supports3D` — see [3D](#3d-packagejust_physics_enginephysics_3ddart)
+- `static Future<String?> load3D({int workerThreads = -1})`, `static Physics3DEngine create3D({int workerThreads = -1})`, `unavailable3DReason`, `supports3D` — see [3D](#3d-packagejust_physics_enginephysics_3ddart)
 
 ## `Physics2DEngine`
 
@@ -205,7 +205,8 @@ Members:
 
 ## `PhysicsEngineFactory` (3D)
 
-- `static Physics3DEngine create3D({int workerThreads = -1})` — Jolt; throws `Physics3DUnsupportedError` where it cannot run
+- `static Future<String?> load3D({int workerThreads = -1})` — gets Jolt ready; null when it is, else why it is not. On the web it downloads Jolt and has to finish before `create3D`; elsewhere it answers at once
+- `static Physics3DEngine create3D({int workerThreads = -1})` — Jolt; throws `Physics3DUnsupportedError` where it cannot run, or is not loaded yet
 - `static String? get unavailable3DReason`
 - `static bool get supports3D`
 
@@ -218,7 +219,7 @@ Asking starts Jolt where it can run, with its default job system (cores minus on
 - `Physics3DWorld createWorld(Physics3DWorldSettings settings)`
 - `void destroyAll()`
 
-Implementations: `JoltPhysicsEngine` (native; stub on the web), `FakePhysics3DEngine` (`testing.dart`).
+Implementations: `JoltPhysicsEngine` (native platforms and the web), `FakePhysics3DEngine` (`testing.dart`).
 
 ## `Physics3DWorld` (interface)
 

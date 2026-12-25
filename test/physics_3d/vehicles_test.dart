@@ -30,6 +30,8 @@ Vehicle3DSettings _car({double comY = 0}) => Vehicle3DSettings(
 );
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   for (final (name, make) in <(String, Physics3DEngine Function())>[
     ('jolt', PhysicsEngineFactory.create3D),
     ('fake', FakePhysics3DEngine.new),

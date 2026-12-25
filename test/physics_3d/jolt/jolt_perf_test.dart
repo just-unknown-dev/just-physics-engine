@@ -12,6 +12,8 @@ import 'package:just_physics_engine/physics_3d.dart';
 const _dt = 1 / 60;
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   test('500 bodies: step, batch read and event read', () {
     final w = JoltPhysicsEngine().createWorld(Physics3DWorldSettings());
     addTearDown(w.dispose);

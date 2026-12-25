@@ -14,6 +14,8 @@ import 'package:just_physics_engine/testing.dart';
 const _dt = 1 / 60;
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   for (final (name, make) in <(String, Physics3DEngine Function())>[
     ('jolt', PhysicsEngineFactory.create3D),
     ('fake', FakePhysics3DEngine.new),

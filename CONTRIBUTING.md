@@ -104,6 +104,10 @@ flutter pub get
 # Run tests
 flutter test
 
+# Run the 3D tests in a browser, compiled to JavaScript, then to WebAssembly
+flutter test --platform chrome test/physics_3d
+flutter test --platform chrome --wasm test/physics_3d
+
 # Analyze
 flutter analyze
 ```

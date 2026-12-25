@@ -1,10 +1,9 @@
-import 'dart:ffi';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:ffi/ffi.dart';
 import 'package:just_dart/just_dart.dart';
 import 'package:just_jolt/ffi.dart';
+import 'package:just_jolt/memory.dart';
 import 'package:meta/meta.dart' show internal;
 
 import '../physics_3d_engine.dart';
@@ -104,13 +103,11 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
   late final Pointer<JJ_CharacterState> _characterState =
       _alloc<JJ_CharacterState>();
 
-  // Buffers that grow. The pose buffers are freed by their typed views, so
+  // Buffers that grow. The pose buffers are freed after their last view, so
   // a Body3DPoses read from them stays readable after the world is gone.
   int _poseCapacity = 0;
-  Pointer<Int64> _poseIds = nullptr;
-  Pointer<Float> _poses = nullptr;
-  Int64List _poseIdView = Int64List(0);
-  Float32List _poseView = Float32List(0);
+  late HandleBuffer _poseIds;
+  late FloatBuffer _poses;
   int _eventCapacity = 256;
   late Pointer<JJ_Event> _events = _alloc<JJ_Event>(_eventCapacity);
   int _hitCapacity = 64;
@@ -157,9 +154,9 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
 
   /// Whether [handle] is one of this world's bodies' handles (alive or
   /// not); a cheap check before a call into Jolt's body interface.
-  bool _mine(int body) => body != 0 && (body >>> 32) == _tag;
+  bool _mine(int body) => body != 0 && handleTag(body) == _tag;
 
-  int _id(int body) => body & 0xFFFFFFFF;
+  int _id(int body) => handleId(body);
 
   Pointer<JPH_Vec3> _vec(Pointer<JPH_Vec3> p, Vector3 v) {
     p.ref
@@ -513,7 +510,9 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
 
   @override
   bool isVehicle(int vehicle) =>
-      !_gone && _vehicleBodies.containsKey(vehicle) && jj_vehicle_valid(vehicle);
+      !_gone &&
+      _vehicleBodies.containsKey(vehicle) &&
+      jj_vehicle_valid(vehicle);
 
   @override
   int vehicleBody(int vehicle) =>
@@ -1048,7 +1047,7 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
       }
     }
     if (n > _contactFlags.length) {
-      _touched = Int64List(2 * n);
+      _touched = newHandles(2 * n);
       _contactData = Float32List(n * Character3DContacts.stride);
       _contactFlags = Uint8List(n);
     }
@@ -1073,14 +1072,14 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
     }
     out.set(
       n,
-      Int64List.sublistView(_touched, 0, 2 * n),
+      firstHandles(_touched, 2 * n),
       Float32List.sublistView(_contactData, 0, n * Character3DContacts.stride),
       Uint8List.sublistView(_contactFlags, 0, n),
     );
   }
 
   // What readCharacterContacts hands out, refilled on every read.
-  Int64List _touched = Int64List(32);
+  List<int> _touched = newHandles(32);
   Float32List _contactData = Float32List(16 * Character3DContacts.stride);
   Uint8List _contactFlags = Uint8List(16);
   final Character3DContacts _contactsRead = Character3DContacts();
@@ -1104,18 +1103,8 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
   void _growPoses(int capacity) {
     // The old buffers go with the last view of them.
     _poseCapacity = capacity;
-    _poseIds = calloc<Int64>(capacity);
-    _poses = calloc<Float>(capacity * Body3DPoses.stride);
-    _poseIdView = _poseIds.asTypedList(
-      capacity,
-      finalizer: calloc.nativeFree,
-      token: _poseIds.cast(),
-    );
-    _poseView = _poses.asTypedList(
-      capacity * Body3DPoses.stride,
-      finalizer: calloc.nativeFree,
-      token: _poses.cast(),
-    );
+    _poseIds = HandleBuffer(capacity);
+    _poses = FloatBuffer(capacity * Body3DPoses.stride);
   }
 
   @override
@@ -1125,16 +1114,22 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
       return;
     }
     if (_poseCapacity == 0) _growPoses(256);
-    var n = jj_get_active_transforms(handle, _poseIds, _poses, _poseCapacity);
+    var n = jj_get_active_transforms(
+      handle,
+      _poseIds.pointer,
+      _poses.pointer,
+      _poseCapacity,
+    );
     if (n < 0) {
       _growPoses(-n * 2);
-      n = jj_get_active_transforms(handle, _poseIds, _poses, _poseCapacity);
+      n = jj_get_active_transforms(
+        handle,
+        _poseIds.pointer,
+        _poses.pointer,
+        _poseCapacity,
+      );
     }
-    out.set(
-      n,
-      Int64List.sublistView(_poseIdView, 0, n),
-      Float32List.sublistView(_poseView, 0, n * Body3DPoses.stride),
-    );
+    out.set(n, _poseIds.read(n), _poses.read(n * Body3DPoses.stride));
   }
 
   @override
@@ -1172,7 +1167,7 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
 
   // What readEvents hands out, grown as needed and refilled on every read.
   Int32List _eventTypeBuf = Int32List(256);
-  Int64List _eventBodyBuf = Int64List(512);
+  List<int> _eventBodyBuf = newHandles(512);
   Float32List _eventDataBuf = Float32List(256 * Physics3DEvents.stride);
   final Physics3DEvents _eventsRead = Physics3DEvents();
 
@@ -1184,7 +1179,7 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
       capacity *= 2;
     }
     _eventTypeBuf = Int32List(capacity)..setAll(0, _eventTypeBuf);
-    _eventBodyBuf = Int64List(2 * capacity)..setAll(0, _eventBodyBuf);
+    _eventBodyBuf = newHandles(2 * capacity)..setAll(0, _eventBodyBuf);
     _eventDataBuf = Float32List(capacity * Physics3DEvents.stride)
       ..setAll(0, _eventDataBuf);
   }
@@ -1227,7 +1222,7 @@ final class JoltWorld implements Physics3DWorld, Finalizable {
     out.set(
       count,
       Int32List.sublistView(_eventTypeBuf, 0, count),
-      Int64List.sublistView(_eventBodyBuf, 0, 2 * count),
+      firstHandles(_eventBodyBuf, 2 * count),
       Float32List.sublistView(_eventDataBuf, 0, count * Physics3DEvents.stride),
     );
   }

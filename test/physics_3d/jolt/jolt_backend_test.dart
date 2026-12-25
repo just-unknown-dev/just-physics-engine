@@ -68,6 +68,8 @@ void _run(Physics3DWorld w, int steps) {
 }
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   test('the engine is available here and names Jolt', () {
     expect(_backend.unavailableReason, isNull);
     expect(_backend.name, 'jolt');

@@ -43,6 +43,8 @@ double _rebound(double floorRestitution) {
 }
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   test('a bouncy ball on a dead floor does not bounce', () {
     expect(_rebound(0), lessThan(0.05));
   });

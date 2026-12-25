@@ -5,13 +5,13 @@
 `just_physics_engine` is a dual-backend physics package for Flutter:
 
 - Native platforms (Android/iOS/macOS/Windows/Linux): Box2D v3.2 through Dart FFI, for 2D; Jolt Physics, for 3D.
-- Web: the pure-Dart 2D engine.
+- Web: the pure-Dart 2D engine; Jolt Physics as WebAssembly, for 3D.
 
 The public libraries:
 
 - `lib/just_physics_engine.dart`: 2D and 3D, and `PhysicsEngineFactory`;
 - `lib/physics_3d.dart`: 3D on its own (with the factory, whose `create2D` gives a type only the main library exports);
-- `lib/jolt.dart`: Jolt's own classes, native only (they import `dart:ffi`);
+- `lib/jolt.dart`: Jolt's own classes (their pointers are `just_jolt/memory.dart`'s, which is `dart:ffi` on native platforms);
 - `lib/testing.dart`: `FakePhysics3DEngine`, a plain-Dart 3D engine for tests.
 
 ## Design Goals
@@ -45,7 +45,7 @@ lib/src/
     physics_3d.dart             barrel (Jolt's engine conditionally)
     physics_3d_engine.dart, physics_3d_results.dart, physics_3d_settings.dart,
     shape_3d.dart
-    jolt/                       JoltPhysicsEngine (+ _stub), JoltWorld, JoltShapes
+    jolt/                       JoltPhysicsEngine, JoltWorld, JoltShapes: native and web
   testing/                      fakes over the 3D interface
     testing.dart                barrel
     fake_physics_3d_engine.dart library, with parts fake_physics_3d_world,
@@ -56,7 +56,7 @@ Layers, bottom to top:
 
 1. `physics_2d`, `physics_3d`: the two dimensions. Neither imports the other.
 2. `testing`: imports `physics_3d` only.
-3. `src/physics_engine_factory.dart`, the only file directly in `lib/src`: it imports both dimensions' backends (conditionally, native or web), and only the public libraries import it.
+3. `src/physics_engine_factory.dart`, the only file directly in `lib/src`: it imports both dimensions' backends (the 2D one conditionally, native or web), and only the public libraries import it.
 
 Each top-level folder has one barrel, named after it, that exports the whole folder including its subfolder; a library that holds parts is not a barrel. Within a dimension the folder loop is tolerated: `physics_2d.dart` exports `box2d/`, whose files import `physics_2d_engine.dart`, and `physics_3d` does the same with `jolt/`. Every file is exported, or its declarations are `@internal`.
 
@@ -177,5 +177,6 @@ Box2D backend:
 - `JoltPhysicsEngine` (`src/physics_3d/jolt/`) is the implementation, on just_jolt's bindings: `JoltWorld` (bodies, joints, characters, queries) and `JoltShapes` (shared, reference-counted native shapes; height fields turned to Jolt's +Y up). Worlds ask just_jolt for min restitution, as the 2D engines mix it.
 - A `JoltWorld` acts only on the bodies, joints and characters it made itself: a handle from another world, or a character's stand-in body passed to `destroyBody` or `createJoint`, is passed over — Jolt would otherwise destroy that body twice. Shapes are checked (`Shape3D.isValid`) before Jolt sees them.
 - Jolt's native library is compiled only when the app asks (`hooks: user_defines: just_jolt: build: true`). The 3D code is reachable only through `PhysicsEngineFactory.create3D` and `JoltPhysicsEngine`, so a 2D app tree-shakes all of it and, without the define, builds no Jolt.
-- `create3D` throws `Physics3DUnsupportedError` on the web, on 32-bit Android ABIs and when Jolt was not built.
+- `create3D` throws `Physics3DUnsupportedError` on 32-bit Android ABIs, when Jolt was not built, in a browser without WebAssembly SIMD, and on the web until `load3D` has finished.
+- **On the web** the Jolt engine is the same source: it imports `just_jolt/memory.dart` in place of `dart:ffi` and `package:ffi`, takes handles apart with `handleTag` and `handleId` (they have 53 bits there), and keeps its batched reads in a `FloatBuffer` or `HandleBuffer`, because the library's memory moves when it grows. No `dart:ffi` import, no bit shifts on handles and no kept `asTypedList` in `src/physics_3d/jolt`. `load3D` reads the library from the asset bundle, where a Flutter build puts just_jolt's file.
 - `FakePhysics3DEngine` (`testing/`) answers the same interface in plain Dart with boxes. Its handles are numbered per world and tagged with the world's place among its engine's, so the same calls on a new engine give the same handles, and one world's handle names nothing in another.

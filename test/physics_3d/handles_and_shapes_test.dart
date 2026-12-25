@@ -10,6 +10,8 @@ import 'package:just_physics_engine/physics_3d.dart';
 import 'package:just_physics_engine/testing.dart';
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   for (final (name, make) in <(String, Physics3DEngine Function())>[
     ('jolt', PhysicsEngineFactory.create3D),
     ('fake', FakePhysics3DEngine.new),

@@ -269,7 +269,7 @@ It moves no ground with it: to ride a moving platform, add the platform's veloci
 
 ### 3D
 
-3D needs Jolt built into the app. Ask for it in the app's `pubspec.yaml`:
+On native platforms 3D needs Jolt built into the app. Ask for it in the app's `pubspec.yaml`:
 
 ```yaml
 hooks:
@@ -278,12 +278,13 @@ hooks:
       build: true
 ```
 
-Without it, and on the web and 32-bit Android, `PhysicsEngineFactory.create3D()` throws a `Physics3DUnsupportedError` saying why. Units are metres, seconds and radians, and **+Y is down**: gravity is (0, +9.81, 0) and a character's up is (0, −1, 0).
+Without it, and on 32-bit Android, `PhysicsEngineFactory.create3D()` throws a `Physics3DUnsupportedError` saying why. The web needs no such line, but Jolt has to be loaded there first: `await PhysicsEngineFactory.load3D()`, which answers at once on other platforms. Units are metres, seconds and radians, and **+Y is down**: gravity is (0, +9.81, 0) and a character's up is (0, −1, 0).
 
 ```dart
 import 'package:just_physics_engine/physics_3d.dart';
 
-void main() {
+Future<void> main() async {
+  await PhysicsEngineFactory.load3D();
   final engine = PhysicsEngineFactory.create3D();
   final world = engine.createWorld(Physics3DWorldSettings());
   world.createBody(
@@ -308,7 +309,7 @@ void main() {
 
 A world's collision grid can change while it runs (`world.setLayerMasks`). Read events and character contacts every step with `readEvents` and `readCharacterContacts`, which fill packed buffers (`Physics3DEvents`, `Character3DContacts`) and make no object per event; `drainEvents` and `characterContacts` give objects, for tests and code that runs rarely.
 
-`package:just_physics_engine/testing.dart` has `FakePhysics3DEngine`, a plain-Dart engine for tests that need no native code. `package:just_physics_engine/jolt.dart` (`JoltWorld`, `JoltShapes`) imports `dart:ffi` and is for native code only. just_jolt's own notes apply: on Windows the app's folder path must stay under about 175 characters for Jolt to build.
+`package:just_physics_engine/testing.dart` has `FakePhysics3DEngine`, a plain-Dart engine for tests that need no native code. `package:just_physics_engine/jolt.dart` (`JoltWorld`, `JoltShapes`) has Jolt's own classes, whose pointers are those of `package:just_jolt/memory.dart`. just_jolt's own notes apply: on Windows the app's folder path must stay under about 175 characters for Jolt to build.
 
 ## Migrating from 1.x
 
@@ -345,8 +346,8 @@ The full old-to-new table, and what now behaves the same on both backends, is in
 - Dart SDK: `^3.11.0`
 - Flutter: `>=3.47.0`
 - Platforms: Android, iOS, Linux, macOS, Web, Windows
-- Native platforms use the Box2D FFI backend (Box2D v3.2, through just_box_2d): the library is found by its code asset id, not by file name. 3D uses [just_jolt](https://pub.dev/packages/just_jolt) ^0.2.0. This package itself is plain Dart and compiles no C.
-- Web and WASM targets use the pure-Dart backend.
+- Native platforms use the Box2D FFI backend (Box2D v3.2, through just_box_2d): the library is found by its code asset id, not by file name. 3D uses [just_jolt](https://pub.dev/packages/just_jolt). This package itself is plain Dart and compiles no C.
+- Web targets, JavaScript and WebAssembly, use the pure-Dart backend for 2D and Jolt as WebAssembly for 3D. An app downloads Jolt (406 KB gzipped) only when it calls `load3D`. It runs on one thread; 3D is tested in Chrome on Windows, not yet in other browsers.
 
 ## Development
 

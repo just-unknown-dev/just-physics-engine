@@ -92,6 +92,8 @@ Float32List _run(JoltPhysicsEngine backend) {
 }
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   test('600 steps twice give the same result', () {
     final backend = JoltPhysicsEngine();
     final first = _run(backend);

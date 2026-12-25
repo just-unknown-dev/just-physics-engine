@@ -18,6 +18,8 @@ import 'package:just_jolt/ffi.dart';
 import 'package:just_physics_engine/physics_3d.dart';
 
 void main() {
+  setUpAll(() async => expect(await PhysicsEngineFactory.load3D(), isNull));
+
   final backend = JoltPhysicsEngine();
 
   test('debug lines draw every body as a wireframe', () {

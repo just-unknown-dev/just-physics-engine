@@ -1,9 +1,8 @@
 import 'dart:collection';
-import 'dart:ffi';
 import 'dart:math' as math;
 
-import 'package:ffi/ffi.dart';
 import 'package:just_jolt/ffi.dart';
+import 'package:just_jolt/memory.dart';
 
 import '../shape_3d.dart';
 
