@@ -11,6 +11,11 @@
 - `package:just_physics_engine/jolt.dart` compiles for the web.
 - Requires the next just_jolt.
 
+### Fixed
+
+- `Ragdoll3DPart`'s documentation had its two cones the wrong way round: `normalHalfCone` is how far a part swings about its `planeAxis`, `planeHalfCone` how far toward that axis and away from it.
+- `FakePhysics3DWorld` measures a ragdoll's parts again when `setRagdollPose` or `driveRagdoll` turns them.
+
 ## 2.2.0
 
 ### Added

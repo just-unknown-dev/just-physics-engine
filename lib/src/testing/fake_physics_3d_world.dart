@@ -249,6 +249,7 @@ final class FakePhysics3DWorld implements Physics3DWorld {
         transforms[t + 5],
         transforms[t + 6],
       );
+      b._turn();
       final v = i * 6;
       if (velocities != null && velocities.length >= (i + 1) * 6) {
         b.linearVelocity.setValues(
@@ -313,6 +314,7 @@ final class FakePhysics3DWorld implements Physics3DWorld {
         transforms[t + 5],
         transforms[t + 6],
       );
+      b._turn();
       _wake(b);
     }
   }

@@ -366,15 +366,15 @@ final class Ragdoll3DPart {
   /// The joint's twist axis: along the part, away from its parent.
   final Vector3 twistAxis;
 
-  /// Square to [twistAxis]: the axis the plane cone opens about.
+  /// Square to [twistAxis]: what a hinge, a knee say, bends about.
   final Vector3 planeAxis;
 
-  /// How far it swings one way, radians: half the cone about the normal
-  /// of [planeAxis] and [twistAxis].
+  /// How far it swings about [planeAxis], radians, each way from the pose
+  /// the ragdoll is made in.
   final double normalHalfCone;
 
-  /// How far it swings the other way, radians: half the cone about
-  /// [planeAxis].
+  /// How far it swings toward [planeAxis] and away from it, radians, each
+  /// way from the pose the ragdoll is made in.
   final double planeHalfCone;
 
   /// How far it twists about [twistAxis], radians: [twistMin] is at or

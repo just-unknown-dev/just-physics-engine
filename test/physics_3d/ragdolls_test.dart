@@ -73,6 +73,27 @@ void main() {
         }
       });
 
+      test('a part turned by a pose is as big as it is that way', () {
+        final w = world();
+        final ragdoll = w.createRagdoll(parts(), const Ragdoll3DSettings());
+        // The last an eighth of a turn about Z: a corner is up.
+        final t = Float32List(21);
+        for (var i = 0; i < 3; i++) {
+          t[i * 7] = i * 0.25;
+          t[i * 7 + 6] = 1;
+        }
+        t[2 * 7 + 5] = math.sin(math.pi / 8);
+        t[2 * 7 + 6] = math.cos(math.pi / 8);
+        double top(int part) => w
+            .raycast(Vector3(part * 0.25, -1, 0), Vector3(0, 1, 0))
+            .single
+            .point
+            .y;
+        w.setRagdollPose(ragdoll, t);
+        expect(top(0), closeTo(-0.1, 1e-3));
+        expect(top(2), closeTo(-0.1 * math.sqrt2, 1e-3));
+      });
+
       test('a pose set is read back; a drive leads it to one', () {
         final w = world();
         final ragdoll = w.createRagdoll(parts(), const Ragdoll3DSettings());
