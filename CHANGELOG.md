@@ -1,4 +1,4 @@
-## Unreleased
+## 2.3.0
 
 ### Added
 
@@ -9,7 +9,7 @@
 
 - On the web, `PhysicsEngineFactory.supports3D` is true in a browser that can run Jolt, and `create3D` before `load3D` throws a `Physics3DUnsupportedError` that says to load it.
 - `package:just_physics_engine/jolt.dart` compiles for the web.
-- Requires the next just_jolt.
+- Requires just_jolt ^0.5.0.
 
 ### Fixed
 

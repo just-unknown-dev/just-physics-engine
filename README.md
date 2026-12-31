@@ -33,7 +33,7 @@ Use the package from pub.dev (2.0.0 renames the API after the Just Game Engine's
 
 ```yaml
 dependencies:
-  just_physics_engine: ^2.0.0
+  just_physics_engine: ^2.3.0
   just_dart: ^0.3.0 # Vector2 and the other maths types
 ```
 
