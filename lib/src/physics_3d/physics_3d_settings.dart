@@ -554,6 +554,9 @@ final class Vehicle3DSettings {
   /// the other (max / min speed) before torque goes to the slower.
   final double differentialRatio, limitedSlipRatio;
 
-  /// Each anti-roll bar's stiffness, N/m; 0 for none.
+  /// Each anti-roll bar's stiffness; 0 for none. Not a force, whatever the
+  /// name says: it is how fast the bar rights a lean (1/s²), so one number
+  /// holds back any weight: 3000 suits a car and a bus alike. A bar moves
+  /// no more than the lighter wheel carries, so none lifts the vehicle.
   final double antiRollStiffness;
 }

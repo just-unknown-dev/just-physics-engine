@@ -1,3 +1,7 @@
+## Unreleased
+
+- `Vehicle3DSettings.antiRollStiffness` says what it is: not N/m but how fast the bar rights a lean, the same for any weight. Set by weight it threw a bus off its wheels.
+
 ## 2.3.0
 
 ### Added
