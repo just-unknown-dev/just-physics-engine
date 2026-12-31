@@ -456,7 +456,10 @@ final class FakePhysics3DWorld implements Physics3DWorld {
       if (b == null || v.forward == 0) continue;
       final radius = v.settings.wheels.first.radius;
       final ratio = v.settings.gearRatios.first * v.settings.differentialRatio;
-      final push = v.forward * v.settings.engineMaxTorque * ratio /
+      final push =
+          v.forward *
+          v.settings.engineMaxTorque *
+          ratio /
           (radius > 0 ? radius : 0.3);
       _vehicleForward(v, b, forward);
       b.force.addScaled(forward, push);
