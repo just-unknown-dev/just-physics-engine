@@ -1,5 +1,12 @@
-## Unreleased
+## 2.3.1
 
+### Changed
+
+- Requires just_jolt ^0.5.1.
+
+### Fixed
+
+- A vehicle's anti-roll bars cannot lift it any more: a bar moves no more load than the axle's lighter wheel carries. A stiff one threw a vehicle off its wheels at a kerb and rolled it over. The fix is in just_jolt 0.5.1.
 - `Vehicle3DSettings.antiRollStiffness` says what it is: not N/m but how fast the bar rights a lean, the same for any weight. Set by weight it threw a bus off its wheels.
 
 ## 2.3.0
