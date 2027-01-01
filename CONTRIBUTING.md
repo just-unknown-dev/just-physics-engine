@@ -33,11 +33,11 @@ This project follows our [Code of Conduct](CODE_OF_CONDUCT.md). By participating
    git clone https://github.com/just-unknown-dev/just-physics-engine.git
    cd just-physics-engine
    ```
-4. **Install dependencies:**
+3. **Install dependencies** (native Box2D comes from the just_box_2d package, built by its hook):
    ```bash
    flutter pub get
    ```
-5. **Run tests and analysis** to make sure everything is green before you start:
+4. **Run tests and analysis** to make sure everything is green before you start:
    ```bash
    flutter test
    flutter analyze
@@ -92,20 +92,21 @@ When opening a bug report, include:
 
 | Tool | Minimum Version | Recommended Version |
 |------|------------------|---------------------|
-| Flutter | 1.17.0 | latest stable |
+| Flutter | 3.47.0 | latest stable |
 | Dart SDK | 3.11.0 | 3.11.x |
 
-This package lives in the monorepo at `packages/just_physics_engine`.
+In the Just Game Engine workspace this package lives at `packages/just_physics_engine`; on its own, work from the clone's root.
 
 ```bash
-# From the repository root
-cd packages/just_physics_engine
-
 # Fetch dependencies
 flutter pub get
 
 # Run tests
 flutter test
+
+# Run the 3D tests in a browser, compiled to JavaScript, then to WebAssembly
+flutter test --platform chrome test/physics_3d
+flutter test --platform chrome --wasm test/physics_3d
 
 # Analyze
 flutter analyze
